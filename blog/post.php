@@ -1,6 +1,6 @@
 <?php
 
-if(!defined('APP')) die();
+require_once __DIR__ . '/bootstrap.php';
 
 //Blip
 
@@ -9,9 +9,17 @@ use Posts\ListArticle;
 $single_article = null;
 $id = $_GET['id'] ?? null;
 
+// Read pretty-URL slugs from the original path, not a rewritten query string.
+$request_path = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
+$article_prefix = rtrim(parse_url(site_link(), PHP_URL_PATH) ?? '/', '/') . '/article/';
+if (is_string($request_path) && str_starts_with($request_path, $article_prefix)) {
+    $slug = substr($request_path, strlen($article_prefix));
+    $id = $slug !== '' && !str_contains($slug, '/') ? rawurldecode($slug) : null;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && is_string($id) && trim($id) !== '') {
     $reader = new ListArticle();
-    $rc = $reader->indexCont("posts/");
+    $rc = $reader->indexCont(__DIR__ . '/posts/');
 
     foreach ($rc as $article) {
         if ($article['slug'] === $id) {

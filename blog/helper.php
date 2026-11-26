@@ -4,8 +4,8 @@ if(!defined('APP')) die();
 
 //Blip
 
-// Put the link to the blog with ending slash /
-define('SITEURL', 'http://www.yoursite.com/blog/');
+// Set BLIP_SITE_URL or edit the default below to match the public blog URL.
+define('SITEURL', rtrim(getenv('BLIP_SITE_URL') ?: 'https://www.yoursite.com/blog/', '/') . '/');
 
 function escape_html(string $value): string {
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');

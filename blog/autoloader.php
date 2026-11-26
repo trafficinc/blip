@@ -5,8 +5,9 @@
 spl_autoload_register(
     function ($className)
     {
-        if (stream_resolve_include_path($file = ("src/" . str_replace("\\", "/", $className) . ".php"))) {
-            include $file;
+        $file = __DIR__ . '/src/' . str_replace('\\', '/', $className) . '.php';
+        if (is_file($file)) {
+            require_once $file;
         }
     }
 );

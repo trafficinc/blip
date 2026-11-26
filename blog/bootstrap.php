@@ -2,8 +2,10 @@
 
 //Blip
 
-define('APP', true);
+if (!defined('APP')) {
+    define('APP', true);
+}
 
-require "autoloader.php";
-require "error_handler.php";
-require "helper.php";
+require_once __DIR__ . '/autoloader.php';
+require_once __DIR__ . '/error_handler.php';
+require_once __DIR__ . '/helper.php';

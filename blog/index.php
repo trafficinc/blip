@@ -1,12 +1,12 @@
 <?php
 
-if(!defined('APP')) die();
+require_once __DIR__ . '/bootstrap.php';
 
 //Blip
 
 $is_single_article_page = false;
 $reader = new Posts\ListArticle();
-$rc = $reader->indexCont("posts/");
+$rc = $reader->indexCont(__DIR__ . '/posts/');
 
 $current_page = 0;
 if (isset($_GET['pg'])) {

@@ -1,12 +1,67 @@
 # Blip: A Flat-File, Simple, Blog Engine
 Blip, is a really simple, no-database, flat-file blog engine<br /><br />
 
-To Use:<br />
-1.) Upload this "blog" folder to the root of your website.<br />
-2.) Go into the helper.php file and update the SITEURL with your site url including the "blog" folder, so http/\/www/\/.yoursite.com/blog/ .<br />
-3.) Change `file.htaccess` file to `.htaccess` <br />
-4.) Add Blog posts to the "posts" folder as .txt files, see examples.<br />
-<br />
+## Installation and configuration
+
+1. Upload `blog/` to your website's document root, for example `/var/www/example/public/blog/`.
+2. In `blog/helper.php`, replace the default `https://www.yoursite.com/blog/` with your public blog URL. Alternatively, set the `BLIP_SITE_URL` environment variable in your hosting configuration. A trailing slash is added automatically. Use the URL visitors actually see, including `/blog/` when deployed in that subdirectory.
+3. Configure your web server using the instructions below. `index.php` and `post.php` now load bootstrap themselves; remove the old Blip `auto_prepend_file` setting when upgrading. Includes and post-directory paths are anchored to the application directory.
+4. Give PHP read access to the application and posts, and write access to `blog/logs/` for the current error logger. Add posts as `.txt` files following the samples.
+
+### Apache, including PHP-FPM
+
+Rename `blog/file.htaccess` to `blog/.htaccess`, or replace your old Blip `.htaccess` with its contents. Enable `mod_rewrite` and allow `FileInfo` and `Indexes` overrides for the blog directory. The file sets `DirectoryIndex index.php` and routes `/blog/article/my-first-post` to `post.php`.
+
+PHP can run as either an Apache module or through your host's PHP-FPM handler. The supplied rules contain no `php_value` directives and do not configure the PHP handler. Direct links such as `/blog/post.php?id=my-first-post` also work, but generated article links require the rewrite rule. If setting `BLIP_SITE_URL` with PHP-FPM, configure it in the FPM pool or your hosting panel so it is available to PHP workers.
+
+### Nginx with PHP-FPM
+
+Nginx does not read `.htaccess`. For a blog at `/blog/`, add the following locations inside your existing site `server` block, before any generic PHP regex location. Set the server's `root` to the directory containing `blog/`, and replace the example FPM socket with your host's socket or upstream address. Adjust all `/blog/` paths if using a different URL prefix.
+
+```nginx
+# Example server-level document root:
+root /var/www/example/public;
+
+location /blog/ {
+    index index.php;
+    try_files $uri $uri/ @blip_article;
+}
+
+location @blip_article {
+    rewrite ^/blog/article/[^/]+$ /blog/post.php last;
+    return 404;
+}
+
+location ~ ^/blog/(index|post)\.php$ {
+    include fastcgi_params;
+    fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+    fastcgi_pass unix:/run/php/php8.4-fpm.sock;
+}
+
+location ~ ^/blog/(src|posts|logs)(/|$) {
+    return 404;
+}
+
+location ~ ^/blog/.*\.php$ {
+    return 404;
+}
+```
+
+Both server configurations preserve the original request URI. `post.php` reads the article slug from that path, so query parameters cannot replace a pretty URL's slug.
+
+### Local development
+
+From the repository root, run:
+
+```sh
+BLIP_SITE_URL=http://127.0.0.1:8000/ php -S 127.0.0.1:8000 -t blog blog/router.php
+```
+
+Open `http://127.0.0.1:8000/`. The development router supports listing pages, pretty article URLs, direct `post.php?id=...` URLs, and static files under `assets/` and `images/`. Keep the local site URL at `/` because this command serves `blog/` as the document root. The [PHP development server](https://www.php.net/manual/en/features.commandline.webserver.php) is for local use only.
+
+### HTTPS
+
+Configure your host's TLS certificate and HTTP-to-HTTPS redirect, then set the public site URL to `https://.../`. When TLS terminates at a reverse proxy, use the public HTTPS URL; Blip does not infer it from request headers. Local development may use HTTP as shown above.
 
 Customization: to "template" the blog to make it look like the website, just take your current site, view source, copy and paste it into the HTML templates in src/Views/Layout.php (parent template) & src/Views/Blog/Listing.php (main blog page) and Post.php (blog post page) and use the functions that are already there, no special templating kowledge.<br />
 
@@ -18,16 +73,16 @@ Only trusted site maintainers should be able to create or edit files in `blog/po
 
 Titles, authors, dates, and listing excerpts are escaped as text. Slugs are URL-encoded in article links; simple hyphenated slugs such as `my-first-post` are recommended. The full post body is rendered as HTML without sanitization to preserve author formatting and links. Treat it like website source: do not publish untrusted uploads or submissions directly as post files. If you add public submissions or untrusted authors, sanitize their HTML with a maintained allowlist-based sanitizer before publishing.
 
-Potential issues: .htaccess file settings may need to be tweaked according to your Apache web server set-up, NGINX should work with some extra adjustments.<br /><br />
-
 ## PHP requirements
 
 - Minimum PHP version: **8.4**. Use the latest patch release of a currently supported PHP 8.x branch. PHP 7.x and PHP 8.0–8.3 are outside this project's support target.
 - PHP 8.4 receives security support through December 31, 2028. Check the [official PHP support table](https://www.php.net/supported-versions.php) when choosing a hosting runtime.
 - No database, Composer installation, or third-party PHP packages are required.
-- The current server configuration assumes Apache with `mod_rewrite` and PHP running as an Apache module. Shared hosting must allow the supplied `.htaccess` directives; PHP-FPM and Nginx need different configuration.
+- Apache requires `mod_rewrite` and the documented `.htaccess` overrides. PHP-FPM, Nginx, and local development setup are described above.
 
-Compatibility checks passed locally on **PHP 8.4.20 CLI**: syntax checks for all PHP files, both sample listing pages, all six sample articles, and missing or malformed article IDs. Warnings, notices, and deprecations were treated as failures during request checks. This establishes basic compatibility with PHP 8.4; deployment should use the latest available patch release. PHP 8.5/8.6 and web-server integration have not yet been verified.
+Compatibility checks passed locally on **PHP 8.4.20 CLI**: syntax checks for all PHP files, both sample listing pages, all six sample articles, and missing or malformed article IDs. Warnings, notices, and deprecations were treated as failures during request checks. This establishes basic compatibility with PHP 8.4; deployment should use the latest available patch release. PHP 8.5/8.6 have not yet been verified.
+
+Routing checks also passed over HTTP with PHP's development server, Apache with PHP-FPM, and Nginx with PHP-FPM. The Apache rules and Nginx example were tested in isolated local configurations, including pretty URLs with query parameters and encoded special characters in slugs. Your hosting paths, PHP handler, and TLS configuration still need to match your deployment.
 
 > Inspiration for this project just came as a need to get a quick blog up on a website without setting up databases, and bloat. You are welcomed to contribute or fix bugs! Thanks
  
