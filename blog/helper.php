@@ -7,6 +7,10 @@ if(!defined('APP')) die();
 // Put the link to the blog with ending slash /
 define('SITEURL', 'http://www.yoursite.com/blog/');
 
+function escape_html(string $value): string {
+    return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
 function site_link($query = '') {
     if ($query === '') {
         return SITEURL;

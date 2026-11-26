@@ -41,11 +41,12 @@ class Listing
     public function blog_post() {
         if (isset($this->pagi_data[$this->current_page ]) && count($this->pagi_data[$this->current_page ]) > 0):
             foreach ($this->pagi_data[$this->current_page ] as $articles){
-                echo "<a class='blog-title' href='".sprintf("%sarticle/%s",site_link(),$articles['slug'])."'><h2 class='blog-head'>" . $articles['title'] . "</h2></a>";
-                echo sprintf("<p>By: <em>%s</em> - %s </p>",$articles['auth'],$articles['date']);
-                $content = strip_tags($articles['content']);
+                $url = escape_html(site_link('article/' . rawurlencode($articles['slug'])));
+                echo "<a class='blog-title' href='" . $url . "'><h2 class='blog-head'>" . escape_html($articles['title']) . "</h2></a>";
+                echo sprintf("<p>By: <em>%s</em> - %s </p>", escape_html($articles['auth']), escape_html($articles['date']));
+                $content = html_entity_decode(strip_tags($articles['content']), ENT_QUOTES | ENT_HTML5, 'UTF-8');
                 $content = substr($content, 0, 200);
-                echo "<p>". $content . "...</p> <p><a href='".sprintf("%sarticle/%s",site_link(),$articles['slug'])."'><br />Read More &raquo;</a></p>";
+                echo "<p>" . escape_html($content) . "...</p> <p><a href='" . $url . "'><br />Read More &raquo;</a></p>";
                 echo "<hr>";
             }
         else:

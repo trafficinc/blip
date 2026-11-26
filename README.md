@@ -12,6 +12,12 @@ Customization: to "template" the blog to make it look like the website, just tak
 
 Code is easily editable to create more features or change things.<br />
 
+## Post content and author permissions
+
+Only trusted site maintainers should be able to create or edit files in `blog/posts/`. Each post contains JSON metadata followed by `#content#` and an HTML body, as shown in the sample posts.
+
+Titles, authors, dates, and listing excerpts are escaped as text. Slugs are URL-encoded in article links; simple hyphenated slugs such as `my-first-post` are recommended. The full post body is rendered as HTML without sanitization to preserve author formatting and links. Treat it like website source: do not publish untrusted uploads or submissions directly as post files. If you add public submissions or untrusted authors, sanitize their HTML with a maintained allowlist-based sanitizer before publishing.
+
 Potential issues: .htaccess file settings may need to be tweaked according to your Apache web server set-up, NGINX should work with some extra adjustments.<br /><br />
 
 ## PHP requirements

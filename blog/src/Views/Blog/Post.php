@@ -18,13 +18,13 @@ class Post
     // Blog post template here
     public function blog_post() {
         // Blog Title
-        echo "<h2 class='blog-head'>" . $this->single_article['title'] . "</h2>";
+        echo "<h2 class='blog-head'>" . escape_html($this->single_article['title']) . "</h2>";
         // Blog post author
-        echo "<p>By: <em>" . $this->single_article['auth'] . "</em> - " . $this->single_article['date'] . "</p>";
-        // Blog post main content
+        echo "<p>By: <em>" . escape_html($this->single_article['auth']) . "</em> - " . escape_html($this->single_article['date']) . "</p>";
+        // Post bodies are trusted, author-supplied HTML; see README.md.
         echo $this->single_article['content'];
         // Read more...
-        echo "<a href='".site_link()."'><br />&laquo; Back to the Blog</a>";
+        echo "<a href='" . escape_html(site_link()) . "'><br />&laquo; Back to the Blog</a>";
         echo "<hr>";
     }
 
