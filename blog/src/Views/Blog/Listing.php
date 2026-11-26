@@ -12,7 +12,6 @@ class Listing
     protected $current_page;
     protected $pagi_data;
     protected $pagi_links;
-    protected $show_pagination = true;
 
     public function __construct($current_page, $pagi_data, $pagi_links)
     {
@@ -22,20 +21,19 @@ class Listing
     }
 
     public function show_pagination_links() {
-        if ($this->show_pagination):
-            if ($this->pagi_links):
-                $pagi_page = $this->current_page + 1;
-                echo '<nav aria-label="Blog pages"><ul class="pagination flex-wrap">';
-                for ($i = 1; $this->pagi_links >= $i; $i++) {
-                    if ($i === (int)$pagi_page) {
-                        echo sprintf("<li class='page-item active'><a class='page-link' href='?pg=%d' aria-current='page'>%d</a></li>", $i, $i);
-                    } else {
-                        echo sprintf("<li class='page-item'><a class='page-link' href='?pg=%d'>%d</a></li>", $i, $i);
-                    }
-                }
-                echo '</ul></nav>';
-            endif;
-        endif;
+        if ($this->pagi_links === 0) {
+            return;
+        }
+        $pagi_page = $this->current_page + 1;
+        echo '<nav aria-label="Blog pages"><ul class="pagination flex-wrap">';
+        for ($i = 1; $this->pagi_links >= $i; $i++) {
+            if ($i === (int)$pagi_page) {
+                echo sprintf("<li class='page-item active'><a class='page-link' href='?pg=%d' aria-current='page'>%d</a></li>", $i, $i);
+            } else {
+                echo sprintf("<li class='page-item'><a class='page-link' href='?pg=%d'>%d</a></li>", $i, $i);
+            }
+        }
+        echo '</ul></nav>';
     }
 
     public function blog_post() {
@@ -50,12 +48,7 @@ class Listing
                 echo "<hr>";
             }
         else:
-            if (isset($_GET['pg']) && $_GET['pg'] > 1) {
-                echo "<p></p>";
-                $this->show_pagination = false;
-            } else {
-                echo "<p>Blog Posts Coming Soon!</p>";
-            }
+            echo "<p>Blog Posts Coming Soon!</p>";
         endif;
     }
 

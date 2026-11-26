@@ -71,6 +71,12 @@ Code is easily editable to create more features or change things.<br />
 
 Only trusted site maintainers should be able to create or edit files in `blog/posts/`. Each post contains JSON metadata followed by `#content#` and an HTML body, as shown in the sample posts.
 
+Metadata must contain non-empty string values for `title`, `author`, `date`, and `slug`. Dates use `YYYY-MM-DD` and must be real calendar dates. Each slug must be unique and occupy one URL path segment: no slashes, backslashes, control characters, surrounding whitespace, or `.`/`..` segments. Unicode and encoded special characters remain supported. Only regular `.txt` files are loaded; other files and subdirectories are ignored. Posts are sorted newest first, with slug order breaking ties on the same date.
+
+Malformed or unreadable posts, duplicate slugs, and a missing or unreadable posts directory stop loading with a server error; the current logger records details for the maintainer in `blog/logs/error.log`. Fix the reported file rather than expecting it to be silently skipped. An empty posts directory is valid and shows “Blog Posts Coming Soon!”.
+
+Listings show five posts per page. `?pg=` accepts positive whole numbers such as `1` or `2`; missing `pg` defaults to page 1. Empty values, leading zeros, signs, decimals, arrays, and out-of-range pages return a 404 page with a link back to the blog. On an empty blog, page 1 remains valid and later pages return 404.
+
 Titles, authors, dates, and listing excerpts are escaped as text. Slugs are URL-encoded in article links; simple hyphenated slugs such as `my-first-post` are recommended. The full post body is rendered as HTML without sanitization to preserve author formatting and links. Treat it like website source: do not publish untrusted uploads or submissions directly as post files. If you add public submissions or untrusted authors, sanitize their HTML with a maintained allowlist-based sanitizer before publishing.
 
 ## PHP requirements
