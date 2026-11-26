@@ -14,7 +14,14 @@ Code is easily editable to create more features or change things.<br />
 
 Potential issues: .htaccess file settings may need to be tweaked according to your Apache web server set-up, NGINX should work with some extra adjustments.<br /><br />
 
-Tested on <strong>PHP 7.3 +</strong> but may work down to 7.x (haven't tested), <strong>Apache</strong> Web Server, should work on <strong>shared hosting</strong>, and is low resources.
+## PHP requirements
+
+- Minimum PHP version: **8.4**. Use the latest patch release of a currently supported PHP 8.x branch. PHP 7.x and PHP 8.0–8.3 are outside this project's support target.
+- PHP 8.4 receives security support through December 31, 2028. Check the [official PHP support table](https://www.php.net/supported-versions.php) when choosing a hosting runtime.
+- No database, Composer installation, or third-party PHP packages are required.
+- The current server configuration assumes Apache with `mod_rewrite` and PHP running as an Apache module. Shared hosting must allow the supplied `.htaccess` directives; PHP-FPM and Nginx need different configuration.
+
+Compatibility checks passed locally on **PHP 8.4.20 CLI**: syntax checks for all PHP files, both sample listing pages, all six sample articles, and missing or malformed article IDs. Warnings, notices, and deprecations were treated as failures during request checks. This establishes basic compatibility with PHP 8.4; deployment should use the latest available patch release. PHP 8.5/8.6 and web-server integration have not yet been verified.
 
 > Inspiration for this project just came as a need to get a quick blog up on a website without setting up databases, and bloat. You are welcomed to contribute or fix bugs! Thanks
  
