@@ -21,7 +21,8 @@ if ($path === '/post.php' || (is_string($path) && preg_match('~^/article/[^/]+$~
 // Serve public assets, keeping application files out of the dev server's routes.
 if (is_string($path) && preg_match('~^/(?:assets|images)/.+\.(?:css|js|png|jpe?g|gif|svg|webp|ico|woff2?|ttf)$~i', $path)) {
     $file = realpath(__DIR__ . rawurldecode($path));
-    if ($file !== false && str_starts_with($file, __DIR__ . '/') && is_file($file)) {
+    $public_directory = __DIR__ . (str_starts_with($path, '/assets/') ? '/assets/' : '/images/');
+    if ($file !== false && str_starts_with($file, $public_directory) && is_file($file)) {
         return false;
     }
 }

@@ -6,11 +6,11 @@ Blip, is a really simple, no-database, flat-file blog engine<br /><br />
 1. Upload `blog/` to your website's document root, for example `/var/www/example/public/blog/`.
 2. In `blog/helper.php`, replace the default `https://www.yoursite.com/blog/` with your public blog URL. Alternatively, set the `BLIP_SITE_URL` environment variable in your hosting configuration. A trailing slash is added automatically. Use the URL visitors actually see, including `/blog/` when deployed in that subdirectory.
 3. Configure your web server using the instructions below. `index.php` and `post.php` now load bootstrap themselves; remove the old Blip `auto_prepend_file` setting when upgrading. Includes and post-directory paths are anchored to the application directory.
-4. Give PHP read access to the application and posts, and write access to `blog/logs/` for the current error logger. Add posts as `.txt` files following the samples.
+4. Give PHP read access to the application and posts, and write access to the log destination described below. Add posts as `.txt` files following the samples.
 
 ### Apache, including PHP-FPM
 
-Rename `blog/file.htaccess` to `blog/.htaccess`, or replace your old Blip `.htaccess` with its contents. Enable `mod_rewrite` and allow `FileInfo` and `Indexes` overrides for the blog directory. The file sets `DirectoryIndex index.php` and routes `/blog/article/my-first-post` to `post.php`.
+Rename `blog/file.htaccess` to `blog/.htaccess`, or replace your old Blip `.htaccess` with its contents. Enable `mod_rewrite` and allow `FileInfo` and `Indexes` overrides for the blog directory. The file sets `DirectoryIndex index.php`, blocks requests to `logs/`, `posts/`, and `src/`, and routes `/blog/article/my-first-post` to `post.php`.
 
 PHP can run as either an Apache module or through your host's PHP-FPM handler. The supplied rules contain no `php_value` directives and do not configure the PHP handler. Direct links such as `/blog/post.php?id=my-first-post` also work, but generated article links require the rewrite rule. If setting `BLIP_SITE_URL` with PHP-FPM, configure it in the FPM pool or your hosting panel so it is available to PHP workers.
 
@@ -38,7 +38,7 @@ location ~ ^/blog/(index|post)\.php$ {
     fastcgi_pass unix:/run/php/php8.4-fpm.sock;
 }
 
-location ~ ^/blog/(src|posts|logs)(/|$) {
+location ~* ^/blog/(src|posts|logs)(/|$) {
     return 404;
 }
 
@@ -73,11 +73,19 @@ Only trusted site maintainers should be able to create or edit files in `blog/po
 
 Metadata must contain non-empty string values for `title`, `author`, `date`, and `slug`. Dates use `YYYY-MM-DD` and must be real calendar dates. Each slug must be unique and occupy one URL path segment: no slashes, backslashes, control characters, surrounding whitespace, or `.`/`..` segments. Unicode and encoded special characters remain supported. Only regular `.txt` files are loaded; other files and subdirectories are ignored. Posts are sorted newest first, with slug order breaking ties on the same date.
 
-Malformed or unreadable posts, duplicate slugs, and a missing or unreadable posts directory stop loading with a server error; the current logger records details for the maintainer in `blog/logs/error.log`. Fix the reported file rather than expecting it to be silently skipped. An empty posts directory is valid and shows “Blog Posts Coming Soon!”.
+Malformed or unreadable posts, duplicate slugs, and a missing or unreadable posts directory stop loading with a server error; the logger records details for the maintainer. Fix the reported file rather than expecting it to be silently skipped. An empty posts directory is valid and shows “Blog Posts Coming Soon!”.
 
 Listings show five posts per page. `?pg=` accepts positive whole numbers such as `1` or `2`; missing `pg` defaults to page 1. Empty values, leading zeros, signs, decimals, arrays, and out-of-range pages return a 404 page with a link back to the blog. On an empty blog, page 1 remains valid and later pages return 404.
 
 Titles, authors, dates, and listing excerpts are escaped as text. Slugs are URL-encoded in article links; simple hyphenated slugs such as `my-first-post` are recommended. The full post body is rendered as HTML without sanitization to preserve author formatting and links. Treat it like website source: do not publish untrusted uploads or submissions directly as post files. If you add public submissions or untrusted authors, sanitize their HTML with a maintained allowlist-based sanitizer before publishing.
+
+## Error responses and logs
+
+Uncaught exceptions and fatal errors after bootstrap return a generic HTTP 500 page without exception messages, filesystem paths, or stack traces. Web output is buffered so a rendering failure can replace a partial page. Warnings, notices, and deprecations are logged without changing the response status; suppressed errors and levels excluded by `error_reporting` are ignored. CLI failures report a short message to stderr and exit unsuccessfully. Keep PHP's production `display_errors` setting off, including for startup errors that occur before Blip can register its handlers.
+
+Logs default to `blog/logs/error.log`. The supplied Apache rules, Nginx example, and local router block public access to that directory; use the configuration for your server. Log files and rotated `.log*` files in this directory are ignored by Git. To place the file outside your site's public directory, set an absolute `BLIP_LOG_FILE` path, for example `/var/log/blip/error.log`, in your hosting environment or FPM pool. Create its parent directory and give the PHP worker write access. Blip does not create log directories automatically.
+
+If the file is missing permissions or cannot be written, Blip sends the original diagnostic to PHP's SAPI/server logger instead. This preserves the response without recursively reporting the logging failure. Log entries include timestamps and escape line breaks; exceptions include their class and trace. Configure log rotation and retention through your host.
 
 ## PHP requirements
 

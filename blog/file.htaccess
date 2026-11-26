@@ -1,3 +1,4 @@
 RewriteEngine On
 DirectoryIndex index.php
+RewriteRule ^(?:logs|posts|src)(?:/|$) - [F,END,NC]
 RewriteRule ^article/[^/]+$ post.php [END]
