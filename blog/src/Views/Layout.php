@@ -21,33 +21,27 @@ class Layout
     {
         ?>
         <!DOCTYPE html>
-        <html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+        <html lang="en">
         <head>
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <link rel="stylesheet prefetch" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css">
+            <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
 
             <title><?php echo htmlspecialchars($this->title) ?></title>
         </head>
         <body>
 
-        <div class="navbar navbar-default navbar-static-top">
+        <nav class="navbar bg-body-tertiary border-bottom mb-4" aria-label="Main navigation">
             <div class="container">
-                <div class="navbar-collapse navbar-collapse-1 collapse" aria-expanded="true">
-                    <ul class="nav navbar-nav">
-                        <li<?php if ($this->homeActive) echo ' class="active"' ?>>
-                            <a href="/"><span class="glyphicon glyphicon-home"></span> Home</a>
-                        </li>
-                    </ul>
-                </div>
+                <a class="nav-link" href="/">Home</a>
             </div>
-        </div>
+        </nav>
 
-        <div class="container">
-            <div class="row">
+        <main class="container pb-4">
+            <div class="row justify-content-center">
                 <?php echo ($this->body)(); ?>
             </div>
-        </div>
+        </main>
         </body>
         </html>
         <?php

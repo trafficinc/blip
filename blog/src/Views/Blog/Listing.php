@@ -25,13 +25,15 @@ class Listing
         if ($this->show_pagination):
             if ($this->pagi_links):
                 $pagi_page = $this->current_page + 1;
+                echo '<nav aria-label="Blog pages"><ul class="pagination flex-wrap">';
                 for ($i = 1; $this->pagi_links >= $i; $i++) {
                     if ($i === (int)$pagi_page) {
-                        echo sprintf("&nbsp; <a class='pagi-current-pge' href='?pg=%d'>%d</a> &nbsp;", $i, $i);
+                        echo sprintf("<li class='page-item active'><a class='page-link' href='?pg=%d' aria-current='page'>%d</a></li>", $i, $i);
                     } else {
-                        echo sprintf("&nbsp; <a class='' href='?pg=%d'>%d</a> &nbsp;", $i, $i);
+                        echo sprintf("<li class='page-item'><a class='page-link' href='?pg=%d'>%d</a></li>", $i, $i);
                     }
                 }
+                echo '</ul></nav>';
             endif;
         endif;
     }
@@ -59,9 +61,9 @@ class Listing
     public function __invoke(): void
     {
         ?>
-        <div class="col-sm-8 col-sm-offset-2">
-            <div class="panel panel-info">
-                <div class="panel-body">
+        <div class="col-12 col-lg-8">
+            <div class="card">
+                <div class="card-body p-3 p-sm-4 text-break">
                     <h1>My Sample Blog</h1>
                     <?php
 

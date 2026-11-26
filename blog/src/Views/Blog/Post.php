@@ -22,7 +22,7 @@ class Post
         // Blog post author
         echo "<p>By: <em>" . $this->single_article['auth'] . "</em> - " . $this->single_article['date'] . "</p>";
         // Blog post main content
-        echo "<p>". $this->single_article['content']."</p>";
+        echo $this->single_article['content'];
         // Read more...
         echo "<a href='".site_link()."'><br />&laquo; Back to the Blog</a>";
         echo "<hr>";
@@ -31,11 +31,11 @@ class Post
     public function __invoke(): void
     {
         ?>
-        <div class="col-sm-8 col-sm-offset-2">
+        <div class="col-12 col-lg-8">
 
-            <div class="panel panel-info">
+            <div class="card">
 
-                <div class="panel-body">
+                <div class="card-body p-3 p-sm-4 text-break">
                     <h1>My Sample Blog</h1>
 
                     <?php
