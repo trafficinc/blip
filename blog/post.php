@@ -6,21 +6,29 @@ if(!defined('APP')) die();
 
 use Posts\ListArticle;
 
-$is_single_article_page = false;
-$reader = new ListArticle();
-$rc = $reader->indexCont("posts/");
-// post request
-if ( isset($_REQUEST['id']) && $_SERVER['REQUEST_METHOD'] === 'GET'){
+$single_article = null;
+$id = $_GET['id'] ?? null;
 
-    $is_single_article_page = true;
-    $single_article = '';
-    if (count($rc) > 0):
-        foreach ($rc as $article){
-            if ($article['slug'] === $_REQUEST['id']){
-                $single_article = $article;
-            }
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && is_string($id) && trim($id) !== '') {
+    $reader = new ListArticle();
+    $rc = $reader->indexCont("posts/");
+
+    foreach ($rc as $article) {
+        if ($article['slug'] === $id) {
+            $single_article = $article;
+            break;
         }
-    endif;
+    }
+}
+
+if ($single_article === null) {
+    http_response_code(404);
+    (new Views\Layout("Post Not Found", function () {
+        echo '<div class="col-sm-8"><h1>Post not found</h1>';
+        echo '<p>The requested blog post could not be found.</p>';
+        echo '<p><a href="' . htmlspecialchars(site_link(), ENT_QUOTES, 'UTF-8') . '">Back to the Blog</a></p></div>';
+    }, true))();
+    return;
 }
 
 (new Views\Layout(
