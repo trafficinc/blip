@@ -1,5 +1,5 @@
 # Blip: A Flat-File, Simple, Blog Engine
-Blip, is a really simple, no-database, flat-file blog engine<br /><br />
+Blip is a simple, flat-file blog engine with no database or third-party PHP packages.
 
 ## Installation and configuration
 
@@ -63,9 +63,9 @@ Open `http://127.0.0.1:8000/`. The development router supports listing pages, pr
 
 Configure your host's TLS certificate and HTTP-to-HTTPS redirect, then set the public site URL to `https://.../`. When TLS terminates at a reverse proxy, use the public HTTPS URL; Blip does not infer it from request headers. Local development may use HTTP as shown above.
 
-Customization: to "template" the blog to make it look like the website, just take your current site, view source, copy and paste it into the HTML templates in src/Views/Layout.php (parent template) & src/Views/Blog/Listing.php (main blog page) and Post.php (blog post page) and use the functions that are already there, no special templating kowledge.<br />
+## Customizing templates
 
-Code is easily editable to create more features or change things.<br />
+Edit `blog/src/Views/Layout.php` for the shared page layout, `blog/src/Views/Blog/Listing.php` for listings, and `blog/src/Views/Blog/Post.php` for individual posts. The default templates use Bootstrap 5 CSS. Preserve the escaping of text metadata and the intentional handling of trusted HTML post bodies when changing templates.
 
 ## Post content and author permissions
 
@@ -98,8 +98,43 @@ Compatibility checks passed locally on **PHP 8.4.20 CLI**: syntax checks for all
 
 Routing checks also passed over HTTP with PHP's development server, Apache with PHP-FPM, and Nginx with PHP-FPM. The Apache rules and Nginx example were tested in isolated local configurations, including pretty URLs with query parameters and encoded special characters in slugs. Your hosting paths, PHP handler, and TLS configuration still need to match your deployment.
 
+## Maintenance and local checks
+
+Run the tests on your development machine before uploading changes to shared hosting. The runner uses PHP 8.4+ CLI, `proc_open`, and a writable system temporary directory. It needs no Composer, npm, Python, or test framework. Syntax checks are included.
+
+From the repository root:
+
+```sh
+php tests/run.php
+```
+
+This checks post validation, sorting, pagination, escaped output, article lookup, and CLI error handling. Fixtures are created in a temporary application copy, independently of your own posts, and removed afterward. The runner exits with a nonzero status on failure and reports any permission tests skipped because the current user can read restricted files.
+
+For routing, public-path protection, HTTP status codes, error pages, and logging fallback, include the optional HTTP checks:
+
+```sh
+php tests/run.php --http
+```
+
+These checks require URL streams (`allow_url_fopen`) and permission to open a localhost port. They start a temporary PHP server and stop it afterward. They exercise the development router; Apache/Nginx rules, TLS, and shared-hosting permissions still need checking on your host. To check another supported PHP version, invoke the runner with that version's CLI binary; subprocesses use the same binary. Local verification currently covers PHP 8.4 only.
+
+### Shared-hosting update checklist
+
+1. Back up the deployed blog, custom templates, configuration, and posts.
+2. Run the local tests, then upload the updated application files in `blog/`. Preserve your posts and site URL, and merge template changes with your own customizations. Keep `tests/` outside the public directory and include `LICENSE` with distributed copies.
+3. On Apache, replace the old Blip `.htaccess` with `blog/file.htaccess` renamed to `.htaccess`. Confirm your host's PHP 8.4+ version, overrides, and PHP handler. For Nginx, apply the documented server configuration through your host.
+4. Configure the public HTTPS site URL and log destination. Give PHP the required read/write permissions and set up log rotation through your host.
+5. Check the listing, second page, a real article, an unknown article, and an invalid page number. Verify a request to `logs/error.log` is denied and inspect logs for unexpected errors.
+6. Check the layout on your phone and desktop before replacing the live copy. Use a staging copy first when your host provides one.
+
+## License
+
+Blip is available under the [MIT License](LICENSE).
+
 > Inspiration for this project just came as a need to get a quick blog up on a website without setting up databases, and bloat. You are welcomed to contribute or fix bugs! Thanks
  
+The following screenshots show the original design; current templates use Bootstrap 5.
+
 Blog Listing
 ![Alt text](/screenshots/screenshot1.PNG?raw=true "Blog Listing")
 
