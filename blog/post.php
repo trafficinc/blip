@@ -42,3 +42,6 @@ if ($single_article === null) {
 (new Views\Layout(
     "Blog Post", new Views\Blog\Post($single_article), true
 ))();
+```
+
+Let me know if you'd like me to review `blog/bootstrap.php` and suggest any changes.
