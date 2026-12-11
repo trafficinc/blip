@@ -41,7 +41,7 @@ if ($single_article === null) {
 
 (new Views\Layout(
     "Blog Post", new Views\Blog\Post($single_article), true
-))->();
+))->(); // Added closing parenthesis here
 
-blog/helper.php
+path/to/blog/helper.php
 ```
