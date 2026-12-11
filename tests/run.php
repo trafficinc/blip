@@ -138,6 +138,7 @@ try {
     test('layout title stays escaped', static function (): void {
         $html = render(new Views\Layout('</title><script>alert(1)</script>', static function (): void {}));
         check(!str_contains($html, '<script>') && str_contains($html, '&lt;/title&gt;'));
+        check(str_contains($html, '<a class="nav-link" href="https://example.test/blog/">Home</a>'));
     });
 
     $app = $temporary . '/app';

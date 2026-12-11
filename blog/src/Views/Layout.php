@@ -33,7 +33,7 @@ class Layout
 
         <nav class="navbar bg-body-tertiary border-bottom mb-4" aria-label="Main navigation">
             <div class="container">
-                <a class="nav-link" href="/">Home</a>
+                <a class="nav-link" href="<?php echo escape_html(site_link()); ?>">Home</a>
             </div>
         </nav>
 
