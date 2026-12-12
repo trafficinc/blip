@@ -127,12 +127,19 @@ try {
             check(str_contains($html, '&lt;script&gt;alert(&quot;title&quot;)&lt;/script&gt;'));
             check(str_contains($html, '&lt;b&gt;date&lt;/b&gt;'));
         }
-        check(str_contains($listing, '&lt;img src=x onerror=alert(3)&gt; &amp; café'));
+        check(str_contains($listing, '&lt;p&gt;&amp;lt;img src=x onerror=alert(3)&amp;gt; &amp;amp; café&lt;/p&gt;'));
         check(substr_count($listing, 'https://example.test/blog/article/a%2Fb%3Fx%3D1%26y%3D2%23%20%27%20caf%C3%A9') === 2);
     });
-    test('safe post HTML remains intact', static function () use ($article): void {
+    test('post HTML and links display as literal text', static function () use ($article): void {
         $body = '<p><strong>Formatting</strong> <a href="https://example.test/">a link</a></p>';
-        check(str_contains(render(new Views\Blog\Post(array_replace($article, ['content' => $body]))), $body));
+        $html = render(new Views\Blog\Post(array_replace($article, ['content' => $body])));
+        check(!str_contains($html, $body));
+        check(str_contains($html, '&lt;p&gt;&lt;strong&gt;Formatting&lt;/strong&gt; &lt;a href=&quot;https://example.test/&quot;&gt;a link&lt;/a&gt;&lt;/p&gt;'));
+    });
+    test('post text preserves line breaks and Unicode', static function () use ($article): void {
+        $body = "café 🙂\nNext\r\nLast\rEnd & < > \" '";
+        $html = render(new Views\Blog\Post(array_replace($article, ['content' => $body])));
+        check(str_contains($html, "café 🙂<br>\nNext<br>\r\nLast<br>\rEnd &amp; &lt; &gt; &quot; &#039;"));
     });
     foreach ([
         '<script>alert(1)</script>',
@@ -147,30 +154,27 @@ try {
         '<noscript><p title="</noscript><img src=x onerror=alert(1)>">X</p>',
         '<p><a href="https://example.test/" title="&quot; onclick=&quot;alert(1)">X</a>',
     ] as $payload) {
-        test('post sanitizer blocks active HTML ' . hash('crc32b', $payload), static function () use ($article, $payload): void {
+        test('post text escapes active HTML ' . hash('crc32b', $payload), static function () use ($article, $payload): void {
             $html = render(new Views\Blog\Post(array_replace($article, ['content' => $payload])));
-            $document = Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR, 'UTF-8');
-            foreach ($document->getElementsByTagName('*') as $node) {
-                check(!in_array($node->localName, ['script', 'img', 'svg', 'math', 'iframe', 'object', 'form', 'button', 'template'], true));
-                foreach ($node->attributes as $attribute) {
-                    check(!str_starts_with(strtolower($attribute->name), 'on') && $attribute->name !== 'style');
-                }
-            }
+            check(str_contains($html, '<div class="blog-content">' . escape_html($payload) . '</div>'));
+            check(!str_contains($html, $payload));
         });
     }
     foreach (['javascript:alert(1)', 'JaVaScRiPt:alert(1)', 'jav&#x61;script:alert(1)',
         'java&#9;script:alert(1)', 'javascript&#58;alert(1)', 'data:text/html,test',
         'vbscript:msgbox(1)', '//example.test/', '/\\example.test/', '&#0;javascript:alert(1)'] as $href) {
-        test('post sanitizer rejects unsafe link ' . $href, static function () use ($href): void {
-            $html = (new Posts\HtmlSanitizer())('<a href="' . $href . '">Link</a>');
-            check($html === '<a>Link</a>', $html);
+        test('post text cannot activate unsafe link ' . $href, static function () use ($article, $href): void {
+            $body = '<a href="' . $href . '">Link</a>';
+            $html = render(new Views\Blog\Post(array_replace($article, ['content' => $body])));
+            check(str_contains($html, escape_html($body)) && !str_contains($html, $body));
         });
     }
     foreach (['https://example.test/', 'http://example.test/', 'mailto:author@example.test',
         '/blog/', '../article/post', '#section', '?pg=2', 'article/post'] as $href) {
-        test('post sanitizer preserves safe link ' . $href, static function () use ($href): void {
-            $html = '<a href="' . $href . '">Link</a>';
-            check((new Posts\HtmlSanitizer())($html) === $html);
+        test('post text displays link markup literally ' . $href, static function () use ($article, $href): void {
+            $body = '<a href="' . $href . '">Link</a>';
+            $html = render(new Views\Blog\Post(array_replace($article, ['content' => $body])));
+            check(str_contains($html, escape_html($body)) && !str_contains($html, $body));
         });
     }
     test('invalid UTF-8 is substituted', static fn () => check(escape_html("Bad\xff<") === "Bad\u{FFFD}&lt;"));
