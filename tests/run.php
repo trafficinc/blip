@@ -130,10 +130,49 @@ try {
         check(str_contains($listing, '&lt;img src=x onerror=alert(3)&gt; &amp; café'));
         check(substr_count($listing, 'https://example.test/blog/article/a%2Fb%3Fx%3D1%26y%3D2%23%20%27%20caf%C3%A9') === 2);
     });
-    test('trusted post HTML remains intact', static function () use ($article): void {
+    test('safe post HTML remains intact', static function () use ($article): void {
         $body = '<p><strong>Formatting</strong> <a href="https://example.test/">a link</a></p>';
         check(str_contains(render(new Views\Blog\Post(array_replace($article, ['content' => $body]))), $body));
     });
+    foreach ([
+        '<script>alert(1)</script>',
+        '<p onclick="alert(1)" style="color:red">Text</p>',
+        '<img src=x onerror=alert(1)>',
+        '<svg><a href="javascript:alert(1)">X</a></svg>',
+        '<math><mtext><img src=x onerror=alert(1)></mtext></math>',
+        '<iframe srcdoc="<script>alert(1)</script>"></iframe>',
+        '<object data="data:text/html,<script>alert(1)</script>"></object>',
+        '<form><button formaction="javascript:alert(1)">X</button></form>',
+        '<template><script>alert(1)</script></template>',
+        '<noscript><p title="</noscript><img src=x onerror=alert(1)>">X</p>',
+        '<p><a href="https://example.test/" title="&quot; onclick=&quot;alert(1)">X</a>',
+    ] as $payload) {
+        test('post sanitizer blocks active HTML ' . hash('crc32b', $payload), static function () use ($article, $payload): void {
+            $html = render(new Views\Blog\Post(array_replace($article, ['content' => $payload])));
+            $document = Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR, 'UTF-8');
+            foreach ($document->getElementsByTagName('*') as $node) {
+                check(!in_array($node->localName, ['script', 'img', 'svg', 'math', 'iframe', 'object', 'form', 'button', 'template'], true));
+                foreach ($node->attributes as $attribute) {
+                    check(!str_starts_with(strtolower($attribute->name), 'on') && $attribute->name !== 'style');
+                }
+            }
+        });
+    }
+    foreach (['javascript:alert(1)', 'JaVaScRiPt:alert(1)', 'jav&#x61;script:alert(1)',
+        'java&#9;script:alert(1)', 'javascript&#58;alert(1)', 'data:text/html,test',
+        'vbscript:msgbox(1)', '//example.test/', '/\\example.test/', '&#0;javascript:alert(1)'] as $href) {
+        test('post sanitizer rejects unsafe link ' . $href, static function () use ($href): void {
+            $html = (new Posts\HtmlSanitizer())('<a href="' . $href . '">Link</a>');
+            check($html === '<a>Link</a>', $html);
+        });
+    }
+    foreach (['https://example.test/', 'http://example.test/', 'mailto:author@example.test',
+        '/blog/', '../article/post', '#section', '?pg=2', 'article/post'] as $href) {
+        test('post sanitizer preserves safe link ' . $href, static function () use ($href): void {
+            $html = '<a href="' . $href . '">Link</a>';
+            check((new Posts\HtmlSanitizer())($html) === $html);
+        });
+    }
     test('invalid UTF-8 is substituted', static fn () => check(escape_html("Bad\xff<") === "Bad\u{FFFD}&lt;"));
     test('layout title stays escaped', static function (): void {
         $html = render(new Views\Layout('</title><script>alert(1)</script>', static function (): void {}));
