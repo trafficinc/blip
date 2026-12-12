@@ -42,7 +42,8 @@ class Listing
                 $url = escape_html(site_link('article/' . rawurlencode($articles['slug'])));
                 echo "<a class='blog-title' href='" . $url . "'><h2 class='blog-head'>" . escape_html($articles['title']) . "</h2></a>";
                 echo sprintf("<p>By: <em>%s</em> - %s </p>", escape_html($articles['auth']), escape_html($articles['date']));
-                $content = substr($articles['content'], 0, 200);
+                $content = html_entity_decode(strip_tags($articles['content']), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                $content = substr($content, 0, 200);
                 echo "<p>" . escape_html($content) . "...</p> <p><a href='" . $url . "'><br />Read More &raquo;</a></p>";
                 echo "<hr>";
             }

@@ -21,8 +21,8 @@ class Post
         echo "<h2 class='blog-head'>" . escape_html($this->single_article['title']) . "</h2>";
         // Blog post author
         echo "<p>By: <em>" . escape_html($this->single_article['auth']) . "</em> - " . escape_html($this->single_article['date']) . "</p>";
-        // Treat the body as text; add line breaks only after escaping all markup.
-        echo '<div class="blog-content">' . nl2br(escape_html($this->single_article['content']), false) . '</div>';
+        // Rebuild supported formatting; never output author-supplied HTML directly.
+        echo '<div class="blog-content">' . (new \Posts\HtmlFilter())($this->single_article['content']) . '</div>';
         // Read more...
         echo "<a href='" . escape_html(site_link()) . "'><br />&laquo; Back to the Blog</a>";
         echo "<hr>";

@@ -65,11 +65,11 @@ Configure your host's TLS certificate and HTTP-to-HTTPS redirect, then set the p
 
 ## Customizing templates
 
-Edit `blog/src/Views/Layout.php` for the shared page layout, `blog/src/Views/Blog/Listing.php` for listings, and `blog/src/Views/Blog/Post.php` for individual posts. The default templates use Bootstrap 5 CSS. Preserve escaping of metadata, excerpts, and post bodies when changing templates.
+Edit `blog/src/Views/Layout.php` for the shared page layout, `blog/src/Views/Blog/Listing.php` for listings, and `blog/src/Views/Blog/Post.php` for individual posts. The default templates use Bootstrap 5 CSS. Preserve metadata and excerpt escaping, and pass post bodies through `Posts\HtmlFilter` when changing templates.
 
 ## Post content and author permissions
 
-Only trusted site maintainers should be able to create or edit files in `blog/posts/`. Each post contains JSON metadata followed by `#content#` and a plain text body. The bundled samples contain legacy HTML, which now displays literally; replace that markup with plain text when editing them.
+Only trusted site maintainers should be able to create or edit files in `blog/posts/`. Each post contains JSON metadata followed by `#content#` and a body using the restricted HTML formatting described below. The bundled sample paragraphs and links work without migration.
 
 Metadata must contain non-empty string values for `title`, `author`, `date`, and `slug`. Dates use `YYYY-MM-DD` and must be real calendar dates. Each slug must be unique and occupy one URL path segment: no slashes, backslashes, control characters, surrounding whitespace, or `.`/`..` segments. Unicode and encoded special characters remain supported. Only regular `.txt` files are loaded; other files and subdirectories are ignored. Posts are sorted newest first, with slug order breaking ties on the same date.
 
@@ -77,9 +77,11 @@ Malformed or unreadable posts, duplicate slugs, and a missing or unreadable post
 
 Listings show five posts per page. `?pg=` accepts positive whole numbers such as `1` or `2`; missing `pg` defaults to page 1. Empty values, leading zeros, signs, decimals, arrays, and out-of-range pages return a 404 page with a link back to the blog. On an empty blog, page 1 remains valid and later pages return 404.
 
-Titles, authors, dates, listing excerpts, and full post bodies are escaped as text using PHP's built-in `htmlspecialchars()`. Slugs are URL-encoded in article links; simple hyphenated slugs such as `my-first-post` are recommended. Post bodies preserve line breaks using `nl2br()` after escaping. This requires no HTML parser, additional extension, or third-party dependency.
+Titles, authors, dates, and listing excerpts are escaped as text. Slugs are URL-encoded in article links; simple hyphenated slugs such as `my-first-post` are recommended. Post bodies pass through `blog/src/Posts/HtmlFilter.php` on every render, including existing posts. This filter uses core PHP functions, with no DOM extension, Composer packages, or external services.
 
-HTML tags, entities, and URLs in a post body display literally; they do not create formatting, clickable links, or executable content. This applies to existing posts automatically. Keep post-file write access restricted to maintainers; escaping text does not provide an upload or authorization system.
+The filter accepts paragraphs, headings, div/span containers, emphasis (`strong`, `b`, `em`, `i`, `u`, `s`, `del`, `sub`, `sup`), lists, blockquotes, preformatted text, code, links, and explicit `br`/`hr` breaks. Write paragraphs with `<p>...</p>`; source newlines follow normal HTML whitespace handling. Only `href` and `title` attributes on links survive. Links may use HTTP, HTTPS, mailto, or relative URLs; other schemes, protocol-relative URLs, controls, and backslashes are rejected.
+
+The implementation reconstructs approved tags and escapes all text and attribute values. Unsupported tags (including scripts, images, styles, SVG, and embedded documents) display as literal text. Malformed or complex tokens, including attributes containing literal angle brackets, also display as text. Nesting is limited to 64 elements; unmatched closing tags cannot close the surrounding page. This deliberately supports a small formatting language rather than WordPress's complete KSES implementation or arbitrary HTML. Keep post-file write access restricted to maintainers; filtering does not provide an editor, upload system, or authorization.
 
 ## Error responses and logs
 

@@ -127,19 +127,18 @@ try {
             check(str_contains($html, '&lt;script&gt;alert(&quot;title&quot;)&lt;/script&gt;'));
             check(str_contains($html, '&lt;b&gt;date&lt;/b&gt;'));
         }
-        check(str_contains($listing, '&lt;p&gt;&amp;lt;img src=x onerror=alert(3)&amp;gt; &amp;amp; café&lt;/p&gt;'));
+        check(str_contains($listing, '&lt;img src=x onerror=alert(3)&gt; &amp; café'));
         check(substr_count($listing, 'https://example.test/blog/article/a%2Fb%3Fx%3D1%26y%3D2%23%20%27%20caf%C3%A9') === 2);
     });
-    test('post HTML and links display as literal text', static function () use ($article): void {
+    test('post formatting and safe links remain intact', static function () use ($article): void {
         $body = '<p><strong>Formatting</strong> <a href="https://example.test/">a link</a></p>';
         $html = render(new Views\Blog\Post(array_replace($article, ['content' => $body])));
-        check(!str_contains($html, $body));
-        check(str_contains($html, '&lt;p&gt;&lt;strong&gt;Formatting&lt;/strong&gt; &lt;a href=&quot;https://example.test/&quot;&gt;a link&lt;/a&gt;&lt;/p&gt;'));
+        check(str_contains($html, $body));
     });
-    test('post text preserves line breaks and Unicode', static function () use ($article): void {
-        $body = "café 🙂\nNext\r\nLast\rEnd & < > \" '";
+    test('post preserves explicit line breaks and Unicode', static function () use ($article): void {
+        $body = "<p>café 🙂<br>Next &amp; &lt; &gt;</p>";
         $html = render(new Views\Blog\Post(array_replace($article, ['content' => $body])));
-        check(str_contains($html, "café 🙂<br>\nNext<br>\r\nLast<br>\rEnd &amp; &lt; &gt; &quot; &#039;"));
+        check(str_contains($html, $body));
     });
     foreach ([
         '<script>alert(1)</script>',
@@ -152,31 +151,60 @@ try {
         '<form><button formaction="javascript:alert(1)">X</button></form>',
         '<template><script>alert(1)</script></template>',
         '<noscript><p title="</noscript><img src=x onerror=alert(1)>">X</p>',
-        '<p><a href="https://example.test/" title="&quot; onclick=&quot;alert(1)">X</a>',
     ] as $payload) {
-        test('post text escapes active HTML ' . hash('crc32b', $payload), static function () use ($article, $payload): void {
+        test('post filter emits only approved markup ' . hash('crc32b', $payload), static function () use ($article, $payload): void {
             $html = render(new Views\Blog\Post(array_replace($article, ['content' => $payload])));
-            check(str_contains($html, '<div class="blog-content">' . escape_html($payload) . '</div>'));
+            check(!preg_match('~<(?:script|style|img|svg|math|iframe|object|form|button|template|noscript)\b~i', $html));
+            check(!preg_match('~<[^>]+\s(?:on[a-z]+|style|srcdoc|formaction)\s*=~i', $html));
             check(!str_contains($html, $payload));
         });
     }
     foreach (['javascript:alert(1)', 'JaVaScRiPt:alert(1)', 'jav&#x61;script:alert(1)',
         'java&#9;script:alert(1)', 'javascript&#58;alert(1)', 'data:text/html,test',
         'vbscript:msgbox(1)', '//example.test/', '/\\example.test/', '&#0;javascript:alert(1)'] as $href) {
-        test('post text cannot activate unsafe link ' . $href, static function () use ($article, $href): void {
+        test('post filter removes unsafe link ' . $href, static function () use ($article, $href): void {
             $body = '<a href="' . $href . '">Link</a>';
             $html = render(new Views\Blog\Post(array_replace($article, ['content' => $body])));
-            check(str_contains($html, escape_html($body)) && !str_contains($html, $body));
+            check(str_contains($html, '<a>Link</a>'));
         });
     }
     foreach (['https://example.test/', 'http://example.test/', 'mailto:author@example.test',
         '/blog/', '../article/post', '#section', '?pg=2', 'article/post'] as $href) {
-        test('post text displays link markup literally ' . $href, static function () use ($article, $href): void {
+        test('post filter preserves safe link ' . $href, static function () use ($article, $href): void {
             $body = '<a href="' . $href . '">Link</a>';
             $html = render(new Views\Blog\Post(array_replace($article, ['content' => $body])));
-            check(str_contains($html, escape_html($body)) && !str_contains($html, $body));
+            check(str_contains($html, $body));
         });
     }
+    $filter = new Posts\HtmlFilter();
+    foreach ([
+        ['<H2 class="x">Title</H2><ul><li>One</li></ul>', '<h2>Title</h2><ul><li>One</li></ul>'],
+        ['<p onclick=alert(1) style="color:red">Text</p>', '<p>Text</p>'],
+        ['<a HREF=javascript:alert(1)>Link</a>', '<a>Link</a>'],
+        ['<a href="javascript:alert(1)" href="https://example.test/">Link</a>', '<a>Link</a>'],
+        ['<a href="https://example.test/?a=1&amp;b=2" target="_blank">Link</a>', '<a href="https://example.test/?a=1&amp;b=2">Link</a>'],
+        ['<a title="&quot; onclick=&quot;alert(1)">Link</a>', '<a title="&quot; onclick=&quot;alert(1)">Link</a>'],
+        ['</div></main><p>Text', '&lt;/main&gt;<p>Text</p>'],
+        ['<p><strong>Text</p>', '<p><strong>Text</strong></p>'],
+        ['<a href="https://example.test/" broken="unterminated>Link</a>', '&lt;a href=&quot;https://example.test/&quot; broken=&quot;unterminated&gt;Link'],
+        ['&lt;script&gt;alert(1)&lt;/script&gt;', '&lt;script&gt;alert(1)&lt;/script&gt;'],
+        ['<script>alert(1)</script>', '&lt;script&gt;alert(1)&lt;/script&gt;'],
+        ['Bad' . "\xff" . '<', 'Bad' . "\u{FFFD}" . '&lt;'],
+    ] as [$input, $expected]) {
+        test('restricted HTML filter ' . hash('crc32b', $input), static fn () => check($filter($input) === $expected, $filter($input)));
+    }
+    test('post filter limits nesting and balances its own tags', static function () use ($filter): void {
+        $html = $filter(str_repeat('<div>', 1000));
+        check(substr_count($html, '<div>') === 64 && substr_count($html, '</div>') === 64);
+    });
+    test('post filtering works with DOM document classes disabled', static function () use ($root): void {
+        $code = 'define("APP", true); require ' . var_export($root . '/blog/autoloader.php', true)
+            . '; require ' . var_export($root . '/blog/helper.php', true)
+            . '; '
+            . 'echo (new Posts\\HtmlFilter())("<p onclick=alert(1)>Hello <strong>world</strong></p>");';
+        $result = run_php(['-n', '-d', 'disable_classes=DOMDocument,Dom\\HTMLDocument', '-r', $code]);
+        check($result['status'] === 0 && $result['stderr'] === '' && $result['stdout'] === '<p>Hello <strong>world</strong></p>', $result['stdout'] . $result['stderr']);
+    });
     test('invalid UTF-8 is substituted', static fn () => check(escape_html("Bad\xff<") === "Bad\u{FFFD}&lt;"));
     test('layout title stays escaped', static function (): void {
         $html = render(new Views\Layout('</title><script>alert(1)</script>', static function (): void {}));
